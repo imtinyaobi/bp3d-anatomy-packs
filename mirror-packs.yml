@@ -1,0 +1,33 @@
+name: Mirror quantized BodyParts3D packs
+on:
+  push:
+    branches: [main]
+    paths: ['mirror-packs.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download quantized packs from permanent CDN
+        run: |
+          mkdir -p packs
+          BASE_A="https://bp3d-anatomy-packs-7f3a.deed.page"
+          BASE_B="https://bp3d-anatomy-packs-b-9d2e.deed.page"
+          for f in manifest.json ligaments.bin.b64 muscles_1.bin.b64 muscles_2.bin.b64; do
+            curl -fsSL "$BASE_A/$f" -o "packs/$f"
+          done
+          for f in axial_bones.bin.b64 limb_bones.bin.b64; do
+            curl -fsSL "$BASE_B/$f" -o "packs/$f"
+          done
+          ls -lh packs
+      - name: Commit mirrored packs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add packs
+          if git diff --cached --quiet; then echo "No changes to commit"; exit 0; fi
+          git commit -m "Mirror quantized BodyParts3D packs [skip ci]"
+          git push
